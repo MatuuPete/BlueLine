@@ -35,7 +35,7 @@ Pending bets have **Settle** buttons (Win, Loss, Push, Void) in the list. Use **
 
 ## Dashboard
 
-Net PnL, ROI, win rate (with W–L–P), total staked and total returned; a cumulative PnL chart (a step line, with a drawn zero line; hover, or focus it and use the arrow keys, to read the date and running PnL; a data table is available to screen readers); and breakdowns by sportsbook and by month. Filters: 7 days, 30 days, this month, all time, a custom range, book and result. They are kept in the URL, so a filtered view can be bookmarked.
+Net PnL, ROI, win rate (with W–L–P), total staked and total returned; a cumulative PnL chart (a step line, with a drawn zero line; hover, or focus it and use the arrow keys, to read the date and running PnL; a data table is available to screen readers); and breakdowns by sportsbook and by month. Filters: today, 7 days, this month, all time, a custom range, book and result. They are kept in the URL, so a filtered view can be bookmarked.
 
 ## API
 

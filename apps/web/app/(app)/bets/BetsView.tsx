@@ -34,7 +34,7 @@ import { BetForm } from './BetForm';
 import styles from './bets.module.css';
 import { PnlChart } from './PnlChart';
 
-const PRESETS: RangePreset[] = ['7d', '30d', 'month', 'all'];
+const PRESETS: RangePreset[] = ['today', '7d', 'month', 'all'];
 const SETTLE: BetResult[] = ['win', 'loss', 'push', 'void'];
 
 /** The more-actions button of a bet, in whichever layout (table or cards) is showing. */
