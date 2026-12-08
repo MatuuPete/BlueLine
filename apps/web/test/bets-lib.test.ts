@@ -19,7 +19,9 @@ describe('bet UI helpers', () => {
   it('builds preset ranges ending today', () => {
     expect(presetRange('7d', '2026-11-19')).toEqual({ from: '2026-11-13', to: '2026-11-19' });
     expect(presetRange('today', '2026-11-19')).toEqual({ from: '2026-11-19', to: '2026-11-19' });
-    expect(presetRange('month', '2026-11-19')).toEqual({ from: '2026-11-01', to: '2026-11-19' });
+    expect(presetRange('yesterday', '2026-11-19')).toEqual({ from: '2026-11-18', to: '2026-11-18' });
+    expect(presetRange('yesterday', '2026-12-01')).toEqual({ from: '2026-11-30', to: '2026-11-30' });
+    expect(presetRange('30d', '2026-11-19')).toEqual({ from: '2026-10-21', to: '2026-11-19' });
     expect(presetRange('all', '2026-11-19')).toEqual({});
   });
 
@@ -28,8 +30,8 @@ describe('bet UI helpers', () => {
     expect(activePreset({}, t)).toBe('all');
     expect(activePreset(presetRange('today', t), t)).toBe('today');
     expect(activePreset(presetRange('7d', t), t)).toBe('7d');
-    // On the 1st, today and this month are the same range: Today is the one shown pressed.
-    expect(activePreset(presetRange('month', '2026-12-01'), '2026-12-01')).toBe('today');
+    expect(activePreset(presetRange('yesterday', t), t)).toBe('yesterday');
+    expect(activePreset(presetRange('30d', t), t)).toBe('30d');
     expect(activePreset({ from: '2026-11-02', to: t }, t)).toBeNull();
   });
 

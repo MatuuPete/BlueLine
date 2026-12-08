@@ -18,32 +18,37 @@ export function todayLocal(now: Date = new Date()): string {
   return `${now.getFullYear()}-${m}-${d}`;
 }
 
-export type RangePreset = 'today' | '7d' | 'month' | 'all';
+export type RangePreset = 'today' | 'yesterday' | '7d' | '30d' | 'all';
 
 export const PRESET_LABEL: Record<RangePreset, string> = {
   today: 'Today',
+  yesterday: 'Yesterday',
   '7d': '7 days',
-  month: 'This month',
+  '30d': '30 days',
   all: 'All time',
 };
 
-/** from/to for a preset, ending today (inclusive). */
+/** from/to for a preset: Yesterday is that one day; the rest end today (inclusive). */
 export function presetRange(preset: RangePreset, today: string): { from?: string; to?: string } {
   switch (preset) {
     case 'today':
       return { from: today, to: today };
+    case 'yesterday': {
+      const y = addDaysYmd(today, -1);
+      return { from: y, to: y };
+    }
     case '7d':
       return { from: addDaysYmd(today, -6), to: today };
-    case 'month':
-      return { from: `${today.slice(0, 7)}-01`, to: today };
+    case '30d':
+      return { from: addDaysYmd(today, -29), to: today };
     case 'all':
       return {};
   }
 }
 
-/** Which preset the filter's range equals, or null for a custom range. On the 1st, "Today" wins over "This month". */
+/** Which preset the filter's range equals, or null for a custom range. */
 export function activePreset(f: Pick<BetFilter, 'from' | 'to'>, today: string): RangePreset | null {
-  for (const p of ['all', 'today', '7d', 'month'] as const) {
+  for (const p of ['all', 'today', 'yesterday', '7d', '30d'] as const) {
     const r = presetRange(p, today);
     if (r.from === f.from && r.to === f.to) return p;
   }
