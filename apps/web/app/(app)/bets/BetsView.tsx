@@ -187,12 +187,15 @@ function Breakdown({
 
 export function BetsView({
   bets,
+  recent,
   summary,
   filter,
   books,
   year,
 }: {
   bets: BetDTO[];
+  /** Bets from the last few days in this currency, regardless of filters: the source for "Today". */
+  recent: BetDTO[];
   summary: BetSummaryDTO;
   filter: BetFilter;
   books: string[];
@@ -336,6 +339,56 @@ export function BetsView({
 
   const noBetsAtAll = bets.length === 0 && !hasFilter && s.currencies.length === 0;
   const record = `${s.wins}–${s.losses}–${s.pushes}`;
+
+  // Today: what was staked, what is settled, and what it becomes if every pending bet wins.
+  const toWin = (b: BetDTO) => b.stake * b.oddsDecimal - b.stake;
+  const sum = (xs: BetDTO[], f: (b: BetDTO) => number) => xs.reduce((a, b) => a + f(b), 0);
+  const todayBets = today ? recent.filter((b) => b.placedOn === today) : [];
+  const todayPending = todayBets.filter((b) => b.result === 'pending');
+  const todaySettled = todayBets.filter((b) => b.result !== 'pending');
+  const todayStaked = sum(todayBets, (b) => b.stake);
+  const todayPnl = sum(todaySettled, (b) => b.profit ?? 0);
+  const todayPendingStake = sum(todayPending, (b) => b.stake);
+  const todayIfWin = todayPnl + sum(todayPending, toWin);
+  // Every pending bet in the current view, so the projection lines up with the Net PnL tile.
+  const viewPending = bets.filter((b) => b.result === 'pending');
+  const viewPendingStake = sum(viewPending, (b) => b.stake);
+  const viewPendingReturn = sum(viewPending, (b) => b.stake * b.oddsDecimal);
+  const viewIfWin = s.net + sum(viewPending, toWin);
+
+  const todayKpis = [
+    {
+      key: 'today-staked',
+      label: 'Staked today',
+      value: <span>{formatMoney(todayStaked, cur)}</span>,
+      sub: `${todayBets.length} bet${todayBets.length === 1 ? '' : 's'} · ${todayPending.length} pending`,
+    },
+    {
+      key: 'today-pnl',
+      label: "Today's PnL",
+      value: todaySettled.length ? <Pnl value={todayPnl} currency={cur} /> : <span>—</span>,
+      sub: todaySettled.length ? `${todaySettled.length} settled today` : 'Nothing settled today',
+    },
+    {
+      key: 'today-ifwin',
+      label: 'Today if all win',
+      value: todayBets.length ? <Pnl value={todayIfWin} currency={cur} /> : <span>—</span>,
+      sub: todayPending.length
+        ? `${todayPending.length} pending: ${formatMoney(todayPendingStake, cur)} → ${formatMoney(
+            sum(todayPending, (b) => b.stake * b.oddsDecimal),
+            cur,
+          )}`
+        : 'No pending bets today',
+    },
+    {
+      key: 'proj-net',
+      label: 'Net PnL if all pending win',
+      value: <Pnl value={viewIfWin} currency={cur} />,
+      sub: viewPending.length
+        ? `${viewPending.length} pending: ${formatMoney(viewPendingStake, cur)} → ${formatMoney(viewPendingReturn, cur)}`
+        : 'No pending bets in this view',
+    },
+  ];
 
   const kpis = [
     {
@@ -496,6 +549,18 @@ export function BetsView({
               </span>
             </div>
             {kpis.map((k) => (
+              <div key={k.key} className={styles.tile}>
+                <span className={styles.tileLabel}>{k.label}</span>
+                <span className={styles.tileValue} data-testid={`kpi-${k.key}`}>
+                  {k.value}
+                </span>
+                <span className={styles.tileSub}>{k.sub}</span>
+              </div>
+            ))}
+          </section>
+
+          <section className={styles.todayKpis} aria-label="Today and pending projection">
+            {todayKpis.map((k) => (
               <div key={k.key} className={styles.tile}>
                 <span className={styles.tileLabel}>{k.label}</span>
                 <span className={styles.tileValue} data-testid={`kpi-${k.key}`}>

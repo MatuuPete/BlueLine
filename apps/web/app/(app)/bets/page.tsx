@@ -19,14 +19,19 @@ export default async function BetsPage({
   const db = await getDb();
   const summary = await betSummary(db, userId, filter);
   // The list follows the summary's currency so ₱ and $ are never mixed on screen.
-  const [bets, books] = await Promise.all([
+  // "Today" is the browser's date, which can be a day off the server's; fetch from two days back
+  // (ignoring the page filters) so the client can pick out today's bets itself.
+  const since = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
+  const [bets, books, recent] = await Promise.all([
     listBets(db, userId, { ...filter, currency: summary.currency }),
     listBooks(db, userId),
+    listBets(db, userId, { currency: summary.currency, from: since }),
   ]);
   return (
     <div className={styles.page}>
       <BetsView
         bets={bets}
+        recent={recent}
         summary={summary}
         filter={{ ...filter, currency: summary.currency }}
         books={books}
