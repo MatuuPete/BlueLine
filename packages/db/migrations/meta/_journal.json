@@ -15,6 +15,13 @@
       "when": 1795057892576,
       "tag": "0001_bets",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797192649049,
+      "tag": "0002_bankrolls",
+      "breakpoints": true
     }
   ]
 }

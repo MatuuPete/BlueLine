@@ -167,3 +167,28 @@ export interface BetSummaryDTO extends BetStats {
   /** Every currency the user has bets in (before the currency filter), most used first. */
   currencies: { currency: string; bets: number }[];
 }
+
+/** PUT /api/bankroll: money deposited into books (net of withdrawals) in one currency. */
+export const BankrollInputSchema = z.strictObject({
+  currency,
+  deposit: z
+    .number()
+    .finite()
+    .min(0, 'Deposit cannot be negative')
+    .max(MAX_PAYOUT, 'Deposit is too large')
+    .transform(round2),
+});
+export type BankrollInput = z.infer<typeof BankrollInputSchema>;
+
+/** Bank for one currency: deposit + all-time settled PnL - stakes still pending. */
+export interface BankrollDTO {
+  currency: string;
+  /** null until the owner sets one. */
+  deposit: number | null;
+  /** All-time settled net PnL in this currency (no date or book filter). */
+  net: number;
+  /** All-time stake still pending in this currency (out of the balance until settled). */
+  pendingStake: number;
+  /** deposit + net - pendingStake; null without a deposit. */
+  bank: number | null;
+}

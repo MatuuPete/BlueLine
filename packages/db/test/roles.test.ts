@@ -76,6 +76,17 @@ describe('roles.sql', () => {
     }
   });
 
+  it('web_role reads and writes bankrolls', async () => {
+    for (const stmt of [
+      "INSERT INTO bankrolls (user_id, currency, deposit) VALUES ('u1', 'PHP', 20000)",
+      'SELECT * FROM bankrolls',
+      "UPDATE bankrolls SET deposit = 25000 WHERE user_id = 'u1'",
+      "DELETE FROM bankrolls WHERE user_id = 'u1'",
+    ]) {
+      expect(await allowed('web_role', stmt), stmt).toBe(true);
+    }
+  });
+
   it('worker_role writes data tables', async () => {
     expect(
       await allowed('worker_role', "UPDATE teams SET name = 'Boston Celtics' WHERE id = 'bos'"),
@@ -119,6 +130,7 @@ describe('roles.sql', () => {
     expect(await allowed('worker_role', 'SELECT * FROM filter_presets')).toBe(false);
     expect(await allowed('worker_role', 'SELECT * FROM bets')).toBe(false);
     expect(await allowed('worker_role', 'DELETE FROM bets')).toBe(false);
+    expect(await allowed('worker_role', 'SELECT * FROM bankrolls')).toBe(false);
     expect(
       await allowed(
         'worker_role',
@@ -165,6 +177,7 @@ describe('roles.sql', () => {
     'slips',
     'slip_legs',
     'bets',
+    'bankrolls',
   ];
 
   it('worker_role can SELECT every relation its jobs query (incl. the prop_current view)', async () => {

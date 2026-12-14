@@ -1,3 +1,4 @@
+import { getBankroll } from '@blueline/db/queries/bankroll';
 import { betSummary, listBets, listBooks } from '@blueline/db/queries/bets';
 import type { Metadata } from 'next';
 import { getDb } from '../../../lib/db';
@@ -22,16 +23,18 @@ export default async function BetsPage({
   // "Today" is the browser's date, which can be a day off the server's; fetch from two days back
   // (ignoring the page filters) so the client can pick out today's bets itself.
   const since = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
-  const [bets, books, recent] = await Promise.all([
+  const [bets, books, recent, bankroll] = await Promise.all([
     listBets(db, userId, { ...filter, currency: summary.currency }),
     listBooks(db, userId),
     listBets(db, userId, { currency: summary.currency, from: since }),
+    getBankroll(db, userId, summary.currency),
   ]);
   return (
     <div className={styles.page}>
       <BetsView
         bets={bets}
         recent={recent}
+        bankroll={bankroll}
         summary={summary}
         filter={{ ...filter, currency: summary.currency }}
         books={books}

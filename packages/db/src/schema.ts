@@ -530,3 +530,23 @@ export const bets = pgTable(
     check('bets_currency_fmt', sql`${t.currency} ~ '^[A-Z]{3}$'`),
   ],
 );
+
+/**
+ * Money the owner put into a book, net of withdrawals, per currency. The bank shown on the
+ * Bets page is this plus all-time settled PnL minus stakes still pending.
+ */
+export const bankrolls = pgTable(
+  'bankrolls',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    currency: char('currency', { length: 3 }).notNull(),
+    deposit: numeric('deposit', { precision: 14, scale: 2 }).notNull(),
+    updatedAt: tstz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.currency] }),
+    check('bankrolls_currency_fmt', sql`${t.currency} ~ '^[A-Z]{3}$'`),
+  ],
+);

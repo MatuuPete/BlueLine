@@ -7,6 +7,7 @@ import {
   formatPercent,
   formatSignedMoney,
   formatSignedPercent,
+  type BankrollDTO,
   type BetDTO,
   type BetFilter,
   type BetResult,
@@ -15,7 +16,7 @@ import {
 } from '@blueline/contracts';
 import { Button, Chip, EmptyState, Segmented } from '@blueline/ui';
 import { useRouter } from 'next/navigation';
-import { useEffect, useId, useState, useTransition } from 'react';
+import { useEffect, useId, useState, useTransition, type FormEvent } from 'react';
 import {
   activePreset,
   filterToQuery,
@@ -109,6 +110,113 @@ function BetCell({ b }: { b: BetDTO }) {
   );
 }
 
+/** Total bank: deposit + all-time settled PnL - pending stakes. The deposit is set here. */
+function BankTile({
+  bankroll,
+  currency,
+  onSaved,
+}: {
+  bankroll: BankrollDTO;
+  currency: string;
+  onSaved: () => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState('');
+  const inputId = useId();
+  const b = bankroll;
+
+  const open = () => {
+    setDraft(b.deposit === null ? '' : String(b.deposit));
+    setErr('');
+    setEditing(true);
+  };
+
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    const deposit = Number(draft.replace(/,/g, ''));
+    if (draft.trim() === '' || !Number.isFinite(deposit) || deposit < 0) {
+      setErr('Enter an amount of 0 or more.');
+      return;
+    }
+    setSaving(true);
+    setErr('');
+    try {
+      const res = await fetch('/api/bankroll', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ currency, deposit }),
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      setEditing(false);
+      onSaved();
+    } catch {
+      setErr('Not saved. Try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (editing) {
+    return (
+      <form className={`${styles.tile} ${styles.bankForm}`} onSubmit={(e) => void save(e)}>
+        <label className={styles.tileLabel} htmlFor={inputId}>
+          Deposited ({currency}), net of withdrawals
+        </label>
+        <input
+          id={inputId}
+          className={styles.bankInput}
+          type="number"
+          inputMode="decimal"
+          min={0}
+          step="0.01"
+          value={draft}
+          autoFocus
+          onChange={(e) => setDraft(e.target.value)}
+          aria-invalid={err ? true : undefined}
+          aria-describedby={err ? `${inputId}-err` : undefined}
+        />
+        {err ? (
+          <span id={`${inputId}-err`} role="alert" className={styles.bankErr}>
+            {err}
+          </span>
+        ) : null}
+        <div className={styles.bankActions}>
+          <Button type="submit" disabled={saving}>
+            Save
+          </Button>
+          <Button variant="ghost" onClick={() => setEditing(false)}>
+            Cancel
+          </Button>
+        </div>
+      </form>
+    );
+  }
+
+  return (
+    <div className={styles.tile}>
+      <span className={styles.bankHead}>
+        <span className={styles.tileLabel}>Total bank</span>
+        <button type="button" className={styles.bankEdit} onClick={open}>
+          {b.deposit === null ? 'Set deposit' : 'Edit'}
+        </button>
+      </span>
+      <span className={styles.tileValue} data-testid="kpi-bank">
+        {b.bank === null ? <span>—</span> : <span>{formatMoney(b.bank, currency)}</span>}
+      </span>
+      <span className={styles.tileSub}>
+        {b.deposit === null
+          ? 'Set what you deposited to see your bank'
+          : `${formatMoney(b.deposit, currency)} deposited ${b.net < 0 ? '−' : '+'} ${formatMoney(
+              Math.abs(b.net),
+              currency,
+            )} PnL${b.pendingStake > 0 ? ` − ${formatMoney(b.pendingStake, currency)} pending` : ''}`}
+      </span>
+    </div>
+  );
+}
+
 function Breakdown({
   title,
   keyLabel,
@@ -188,6 +296,7 @@ function Breakdown({
 export function BetsView({
   bets,
   recent,
+  bankroll,
   summary,
   filter,
   books,
@@ -196,6 +305,8 @@ export function BetsView({
   bets: BetDTO[];
   /** Bets from the last few days in this currency, regardless of filters: the source for "Today". */
   recent: BetDTO[];
+  /** All-time bank for the shown currency (ignores the filters). */
+  bankroll: BankrollDTO;
   summary: BetSummaryDTO;
   filter: BetFilter;
   books: string[];
@@ -559,17 +670,21 @@ export function BetsView({
             ))}
           </section>
 
-          <section className={styles.todayKpis} aria-label="Today and pending projection">
-            {todayKpis.map((k) => (
-              <div key={k.key} className={styles.tile}>
-                <span className={styles.tileLabel}>{k.label}</span>
-                <span className={styles.tileValue} data-testid={`kpi-${k.key}`}>
-                  {k.value}
-                </span>
-                <span className={styles.tileSub}>{k.sub}</span>
-              </div>
-            ))}
-          </section>
+          {/* Only on the Today range: on Yesterday or older it would mix today's numbers into a past view. */}
+          {preset === 'today' ? (
+            <section className={styles.todayKpis} aria-label="Today and pending projection">
+              {todayKpis.map((k) => (
+                <div key={k.key} className={styles.tile}>
+                  <span className={styles.tileLabel}>{k.label}</span>
+                  <span className={styles.tileValue} data-testid={`kpi-${k.key}`}>
+                    {k.value}
+                  </span>
+                  <span className={styles.tileSub}>{k.sub}</span>
+                </div>
+              ))}
+              <BankTile bankroll={bankroll} currency={cur} onSaved={refresh} />
+            </section>
+          ) : null}
 
           <section className={styles.panel} aria-labelledby="pnl-h">
             <div className={styles.panelHead}>
