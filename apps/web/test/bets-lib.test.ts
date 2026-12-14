@@ -4,6 +4,7 @@ import {
   filterToQuery,
   formatDay,
   parseBetTitle,
+  joinBetTitle,
   formatMonth,
   parseBetFilter,
   presetRange,
@@ -86,5 +87,23 @@ describe('parseBetTitle', () => {
       title: 'Over 61.5 · 3rd Quarter Total',
       legs: [],
     });
+  });
+  it('round-trips form legs, keeping " · " inside a leg', () => {
+    const d = joinBetTitle('2 Leg Same Game Multi', [
+      'Zion Williamson Over 20.5 Points',
+      'Under 63.5 · 1st Quarter - Total',
+    ]);
+    expect(d).toBe(
+      '2 Leg Same Game Multi: Zion Williamson Over 20.5 Points | Under 63.5 · 1st Quarter - Total',
+    );
+    expect(parseBetTitle(d, 'parlay', 2)).toEqual({
+      title: '2 Leg Same Game Multi',
+      legs: ['Zion Williamson Over 20.5 Points', 'Under 63.5 · 1st Quarter - Total'],
+    });
+  });
+  it('saves just the title when no leg is filled in, and drops blank legs', () => {
+    expect(joinBetTitle('2 Leg Multi', ['', '  '])).toBe('2 Leg Multi');
+    expect(joinBetTitle('3 Leg Multi', ['A', '', 'B|C'])).toBe('3 Leg Multi: A | B/C');
+    expect(parseBetTitle('2 Leg Multi', 'parlay', 2)).toEqual({ title: '2 Leg Multi', legs: [] });
   });
 });

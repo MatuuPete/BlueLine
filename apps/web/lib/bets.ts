@@ -103,18 +103,28 @@ export interface BetTitle {
   legs: string[];
 }
 
+/** Joins legs saved from the bet form. " · " can appear inside a leg ("Under 63.5 · 1st Quarter"). */
+export const LEG_SEP = ' | ';
+
+function splitLegs(body: string): string[] {
+  return body
+    .split(body.includes(LEG_SEP) ? LEG_SEP : ' · ')
+    .map((l) => l.trim())
+    .filter(Boolean);
+}
+
 /**
- * Splits a parlay description into a headline and legs. Imported slips read
- * "4-leg SGM: Leg A · Leg B · …"; other parlays only split on " · ". Singles are untouched.
+ * Splits a parlay description into a headline and legs. The form saves "Title: Leg A | Leg B";
+ * imported slips read "4-leg SGM: Leg A · Leg B · …"; other parlays only split on " · ".
+ * Singles are untouched unless they carry an "N-leg …:" headline.
  */
 export function parseBetTitle(description: string, betType: string, legCount: number): BetTitle {
-  const imported = /^(\d+-leg[^:]*):\s*(.+)$/i.exec(description);
-  if (imported) {
-    const legs = imported[2]!
-      .split(' · ')
-      .map((l) => l.trim())
-      .filter(Boolean);
-    if (legs.length > 1) return { title: imported[1]!.trim(), legs };
+  const headed = /^([^:]+):\s*(.+)$/.exec(description);
+  if (headed) {
+    const head = headed[1]!.trim();
+    const legs = splitLegs(headed[2]!);
+    if (betType === 'parlay' && legs.length > 0) return { title: head, legs };
+    if (/^\d+-leg/i.test(head) && legs.length > 1) return { title: head, legs };
   }
   if (betType === 'parlay') {
     const legs = description
@@ -125,6 +135,13 @@ export function parseBetTitle(description: string, betType: string, legCount: nu
       return { title: `${legCount > 1 ? legCount : legs.length}-leg parlay`, legs };
   }
   return { title: description, legs: [] };
+}
+
+/** The form's parlay title and legs as one description ("Title: Leg A | Leg B"); blank legs dropped. */
+export function joinBetTitle(title: string, legs: string[]): string {
+  const clean = legs.map((l) => l.replace(/\|/g, '/').trim()).filter(Boolean);
+  const head = title.trim() || `${legs.length}-leg parlay`;
+  return clean.length > 0 ? `${head}: ${clean.join(LEG_SEP)}` : title.trim();
 }
 
 /** "2026-11" gives "Nov 2026". */

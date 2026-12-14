@@ -253,7 +253,7 @@ describe('BetInputSchema', () => {
       { ...valid, legs: 21 },
       { ...valid, book: '' },
       { ...valid, book: 'x'.repeat(41) },
-      { ...valid, description: 'x'.repeat(161) },
+      { ...valid, description: 'x'.repeat(601) },
       { ...valid, notes: 'x'.repeat(501) },
       { ...valid, placedOn: '2026-02-30' },
       { ...valid, result: 'won' },

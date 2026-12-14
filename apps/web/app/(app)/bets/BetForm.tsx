@@ -18,7 +18,7 @@ import {
 } from '@blueline/contracts';
 import { Button, Segmented } from '@blueline/ui';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { RESULT_LABEL, todayLocal } from '../../../lib/bets';
+import { joinBetTitle, parseBetTitle, RESULT_LABEL, todayLocal } from '../../../lib/bets';
 import styles from './form.module.css';
 
 const FOCUSABLE =
@@ -61,9 +61,23 @@ export function BetForm({
   const [book, setBook] = useState(bet?.book ?? 'Stake');
   const [sport, setSport] = useState(bet?.sport ?? 'NBA');
   const [event, setEvent] = useState(bet?.event ?? '');
-  const [description, setDescription] = useState(bet?.description ?? '');
+  // A parlay's description holds its legs ("Title: Leg A | Leg B"): edit them as separate fields.
+  const parsed0 =
+    bet?.betType === 'parlay' ? parseBetTitle(bet.description, 'parlay', bet.legs) : null;
+  const [description, setDescription] = useState(
+    parsed0 && parsed0.legs.length > 0 ? parsed0.title : (bet?.description ?? ''),
+  );
   const [betType, setBetType] = useState<BetType>(bet?.betType ?? 'single');
   const [legs, setLegs] = useState(String(bet?.legs ?? 1));
+  const [legTexts, setLegTexts] = useState<string[]>(parsed0?.legs ?? []);
+  const legCount = Math.min(20, Math.max(2, Math.trunc(num(legs) ?? 2)));
+  const setLegText = (i: number, v: string) =>
+    setLegTexts((xs) => {
+      const next = [...xs];
+      while (next.length <= i) next.push('');
+      next[i] = v;
+      return next;
+    });
   const [oddsMode, setOddsMode] = useState<'decimal' | 'american'>('decimal');
   const [oddsText, setOddsText] = useState(bet ? String(bet.oddsDecimal) : '');
   const [stake, setStake] = useState(bet ? String(bet.stake) : '');
@@ -156,7 +170,8 @@ export function BetForm({
       book,
       sport,
       event,
-      description,
+      description:
+        betType === 'parlay' ? joinBetTitle(description, legTexts.slice(0, legCount)) : description,
       betType,
       legs: betType === 'single' ? 1 : (num(legs) ?? 1),
       odds: oddsMode === 'decimal' ? { decimal: oddsValue ?? 0 } : { american: oddsValue ?? 0 },
@@ -350,7 +365,9 @@ export function BetForm({
               data-field="description"
               value={description}
               maxLength={160}
-              placeholder="Over 61.5 · 3rd Quarter Total"
+              placeholder={
+                betType === 'parlay' ? '2 Leg Same Game Multi' : 'Over 61.5 · 3rd Quarter Total'
+              }
               onChange={(e) => setDescription(e.target.value)}
               {...aria('description')}
             />
@@ -392,6 +409,27 @@ export function BetForm({
               {err('legs')}
             </div>
           </div>
+
+          {betType === 'parlay' ? (
+            <fieldset className={styles.legs}>
+              <legend className={styles.fieldLabel}>Legs (optional)</legend>
+              {Array.from({ length: legCount }, (_, i) => (
+                <div key={i} className={styles.legRow}>
+                  <label htmlFor={id(`leg-${i}`)} className={styles.legNo}>
+                    Leg {i + 1}
+                  </label>
+                  <input
+                    id={id(`leg-${i}`)}
+                    value={legTexts[i] ?? ''}
+                    maxLength={120}
+                    placeholder={i === 0 ? 'Zion Williamson Over 20.5 Points' : undefined}
+                    autoComplete="off"
+                    onChange={(e) => setLegText(i, e.target.value)}
+                  />
+                </div>
+              ))}
+            </fieldset>
+          ) : null}
 
           <div className={styles.grid2}>
             <div className={styles.field}>

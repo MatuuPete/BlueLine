@@ -61,7 +61,8 @@ const shape = {
   book: z.string().trim().min(1).max(40),
   sport: z.string().trim().min(1).max(40),
   event: optText(120),
-  description: z.string().trim().min(1).max(160),
+  /** Parlays carry their legs here ("Title: Leg A | Leg B"), hence the room. */
+  description: z.string().trim().min(1).max(600),
   betType: BetTypeSchema,
   legs: z.number().int().min(1).max(20),
   odds,
